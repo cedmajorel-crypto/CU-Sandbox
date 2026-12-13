@@ -1,0 +1,5 @@
+# Line endings: LF in the repository and in checkouts, whatever core.autocrlf says.
+* text=auto eol=lf
+*.png binary
+*.dll binary
+*.zip binary

@@ -1,0 +1,31 @@
+# Build output
+**/bin/
+**/obj/
+*.dll
+*.pdb
+*.exe
+
+# IDE files
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.swp
+*~
+*.bak
+
+# OS files
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Release archives
+*.zip
+
+# Never publish: decompiled game code, game saves, logs
+decompile*/
+*.sv
+*.reg
+logs/
+*.log
