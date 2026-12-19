@@ -10,7 +10,7 @@ Je l'ai créé en travaillant sur mon autre mod, CU Emotes. Je devais tester mes
 
 ## Prérequis
 
-- Casualties: Unknown 1.0.2 (jeu complet) ou la démo gratuite, sous Windows.
+- Casualties: Unknown 1.0.2 ou 1.1.0 (jeu complet) ou la démo gratuite, sous Windows.
 - BepInEx 5.4.23.5 (Windows x64) :  
   https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
 - Aucun autre mod n'est nécessaire.
@@ -133,9 +133,9 @@ sauvegarde y est gardée pendant la session.
   tu sors, même après Alt+F4 ou un plantage (il est alors remis en place au
   lancement suivant). La copie est gardée dans
   `%USERPROFILE%\AppData\LocalLow\Orsoniks\CUSandbox\`.
-- **Le jeu complet et la démo partagent la même sauvegarde** (`save.sv`), les
-  mêmes réglages et la même progression : une partie dans l'un écrase la partie
-  de l'autre. C'est le fonctionnement du jeu, pas de CU Sandbox. La copie du bac
+- **Le jeu complet et la démo partagent le même dossier de sauvegarde**, les
+  mêmes réglages et la même progression : une partie dans l'un peut écraser ou
+  effacer une partie de l'autre. C'est le fonctionnement du jeu, pas de CU Sandbox. La copie du bac
   à sable est commune elle aussi : les deux jeux savent remettre ta sauvegarde
   en place. Tant que l'un est ouvert, le bac à sable refuse de se lancer dans
   l'autre (« Ferme l'autre jeu »).
@@ -198,7 +198,7 @@ Update).
     sous-dossier).
   - sinon : vérifie que le dossier `CUSandbox` est directement dans
     `BepInEx\plugins\` (pas `BepInEx\plugins\CUSandbox\CUSandbox\`).
-    `BepInEx\LogOutput.log` doit contenir `Loading [CU Sandbox 1.1.0]`.
+    `BepInEx\LogOutput.log` doit contenir `Loading [CU Sandbox 1.1.1.0]`.
 - **Pas de peluche au menu principal** : cherche le bouton texte **Sandbox**
   au-dessus du numéro de version (les événements saisonniers cachent la
   peluche).

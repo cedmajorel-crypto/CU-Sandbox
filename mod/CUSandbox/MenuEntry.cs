@@ -50,6 +50,25 @@ namespace CUSandbox
             }
         }
 
+        // 1.1.1 : le jeu 1.1.0 charge un emplacement par son chemin (SaveSystem.runToLoad, lu puis SUPPRIMÉ par
+        // TryLoadGame quand loadedRun est vrai). loadedRun = false suffit déjà ; on vide aussi le chemin, par sécurité.
+        // Par réflexion : le champ n'existe ni dans le jeu 1.0.2 ni dans la démo (absent = rien à faire).
+        private static void ViderRunToLoad()
+        {
+            try
+            {
+                var champ = AccessTools.Field(typeof(SaveSystem), "runToLoad");
+                if (champ == null || champ.FieldType != typeof(string)) return;
+                string avant = champ.GetValue(null) as string;
+                champ.SetValue(null, "");
+                if (!string.IsNullOrEmpty(avant)) Plugin.Note("sauvegarde : chemin d'emplacement en attente vidé avant la session (fichier non touché) : " + avant + ".");
+            }
+            catch (Exception e)
+            {
+                Plugin.Note("sauvegarde : runToLoad non vidé (" + e.Message + ") ; loadedRun = false suffit à ne rien charger.");
+            }
+        }
+
         private static List<AdaptiveButton> ListMenuButtons(PreRunScript menu)
         {
             var list = new List<AdaptiveButton>(menu.GetComponentsInChildren<AdaptiveButton>(true));
@@ -194,7 +213,7 @@ namespace CUSandbox
                 return false;
             }
             // 1.1.0b : copie de la sauvegarde AVANT la demande de session (Pending jamais posé sans copie).
-            if (!SauvegardeCopie.Prendre())
+            if (!SauvegardeCopie.Prendre(role == "hôte"))
             {
                 if (SauvegardeCopie.RefusAuClic) // ancienne copie rangée à ce clic : voir l'avis, le clic suivant ouvre la session
                     Refuse(menu, Textes.T("refuse_old_copy_set_aside"), "ancienne copie refusée et rangée à ce clic : pas de session, reclic nécessaire.");
@@ -214,6 +233,7 @@ namespace CUSandbox
                 // Comme StartRun (PreRunScript.cs:466-469), sans l'appeler : Together l'intercepte.
                 if (character >= 0) JeuComplet.ChoisirPersonnage(character); // 1.1.0a : sans objet dans la démo
                 SaveSystem.loadedRun = false;
+                ViderRunToLoad();
                 // Une COPIE du preset normal : on ne touche jamais au preset du jeu ni à PreRunScript.runSettings.
                 // Une vraie partie remet ensuite ses propres réglages (StartRun, sauvegarde, tutoriel).
                 var settings = new Dictionary<string, object>(RunSettings.GetPreset("normal").presetValues);
@@ -225,9 +245,14 @@ namespace CUSandbox
                 if (!cases.Traders) settings["traderchance"] = 0f;               // GenerateLifePods, :4422
                 if (!cases.Modifiers) settings["layermodifierchance"] = 0f;      // ApplyLayerModifiers, :4763
                 if (!cases.Radiation) settings["timelimit"] = 1000000f;          // ligne de radiation, :463 et :1047
-                if (!cases.Traders || !cases.Modifiers || !cases.Radiation)
+                // 1.1.1 : depuis le jeu 1.1.0, le nombre de grands Thornbacks vient du réglage « eldercount » (preset
+                // normal : 3, lu dans WorldPlaceEntities). Créatures décochées : aucun n'est posé, donc pas de trou forcé
+                // avant leur retrait après coup (SpawnFilter). Clé ignorée par le jeu 1.0.2 et la démo (jamais lue).
+                if (!cases.Creatures) settings["eldercount"] = 0f;
+                if (!cases.Traders || !cases.Modifiers || !cases.Radiation || !cases.Creatures)
                     Plugin.Diag("réglages de la copie : traderchance " + settings["traderchance"] + ", layermodifierchance " +
-                                settings["layermodifierchance"] + ", timelimit " + settings["timelimit"] + ".");
+                                settings["layermodifierchance"] + ", timelimit " + settings["timelimit"] +
+                                (settings.TryGetValue("eldercount", out object elder) ? ", eldercount " + elder : "") + ".");
                 SandboxSession.Request(character, layer, flat, inRoom, cases);
                 launching = true;
 

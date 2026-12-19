@@ -10,7 +10,7 @@ I made this while working on my other mod, CU Emotes. I needed to test my emotes
 
 ## Requirements
 
-- Casualties: Unknown 1.0.2 (full game) or the free demo, on Windows.
+- Casualties: Unknown 1.0.2 or 1.1.0 (full game) or the free demo, on Windows.
 - BepInEx 5.4.23.5 (Windows x64):  
   https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
 - No other mod is needed.
@@ -128,8 +128,8 @@ during the session.
 - Your save folder is copied when you enter and put back when you leave, even
   after Alt+F4 or a crash (it is then put back at the next launch). The copy is
   kept in `%USERPROFILE%\AppData\LocalLow\Orsoniks\CUSandbox\`.
-- **The full game and the demo share the same save** (`save.sv`), settings and
-  progression: a run in one overwrites the run in the other. That is how the
+- **The full game and the demo share the same save folder**, settings and
+  progression: a run in one can overwrite or delete a run of the other. That is how the
   game works, not CU Sandbox. The sandbox copy is shared too, so either game
   can put your save back. While one of them is open, the sandbox refuses to
   start in the other ("Close the other game").
@@ -186,7 +186,7 @@ Update).
     `winhttp.dll` is right next to `CasualtiesUnknown.exe` (not in a subfolder).
   - otherwise: check that the `CUSandbox` folder is directly in
     `BepInEx\plugins\` (not `BepInEx\plugins\CUSandbox\CUSandbox\`).
-    `BepInEx\LogOutput.log` must contain `Loading [CU Sandbox 1.1.0]`.
+    `BepInEx\LogOutput.log` must contain `Loading [CU Sandbox 1.1.1.0]`.
 - **No plush on the main menu**: look for the **Sandbox** text button above
   the version number (seasonal events hide the plush).
 - **"In the demo, first disable Casualties: Together"**: Together is on in the

@@ -26,7 +26,8 @@ namespace CUSandbox
 
         private static int redirected;
 
-        // (type, méthode, coroutine ?, jeu complet seulement ?) — sources : fichier:ligne du code décompilé 1.0.2 /
+        // (type, méthode, coroutine ?, jeu complet seulement ?) — sources : fichier:ligne du code décompilé 1.0.2
+        // (1.1.1 : écritures PlayerPrefs identiques dans le jeu 1.1.0, vérifié le 18/12/2026) /
         // Together 5.5.0. 1.1.0c : « jeu complet seulement » = absente ou sans écriture dans la démo
         // (rapports/2026-12-10_etude_demo.md §1, filets 11 et 15-25) : non cherchée dans la démo.
         private static readonly (string type, string method, bool coroutine, bool complet)[] Targets =

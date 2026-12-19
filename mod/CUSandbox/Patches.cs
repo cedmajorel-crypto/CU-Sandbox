@@ -12,7 +12,8 @@ namespace CUSandbox
     {
         private static void Prefix()
         {
-            // 0.8.2e : avant que le menu lise save.sv et propose une partie.
+            // 0.8.2e : avant que le menu lise la sauvegarde et propose une partie (1.1.0 : liste des emplacements *.sv,
+            // PreRunScript.RefreshSaves appelé par Start, donc après cet Awake).
             SauvegardeCopie.RemettreEnPlace(false, "retour au menu");
             SandboxSession.Close("retour au menu");
             MenuEntry.ResetLaunching();
@@ -103,8 +104,8 @@ namespace CUSandbox
         // (WorldGeneration.Awake → Recipes.SetUpRecipes, WorldGeneration.cs:293 et Recipes.cs:51, nouveaux objets
         // Recipe avec specialKnown = false), chaque partie charge une nouvelle scène (PreRunScript.cs:453,
         // WorldGeneration.cs:1463), et WorldGeneration n'est pas gardé entre les scènes. Le niveau INT de chaque
-        // recette n'est pas changé (qualité de fabrication du jeu). Rien n'est écrit (save.sv seulement par
-        // SaveSystem.SaveGame, bloqué en sandbox).
+        // recette n'est pas changé (qualité de fabrication du jeu). Rien n'est écrit (sauvegarde seulement par
+        // SaveSystem.SaveGame : save.sv en 1.0.2, nouveau <GUID>.sv en 1.1.0 ; ses appelants sont bloqués en sandbox).
         private static void UnlockRecipes()
         {
             try
@@ -140,9 +141,9 @@ namespace CUSandbox
 
     // 3. Bouton « Sauvegarder et quitter ».
     //    On bloque l'appelant et non SaveSystem.SaveGame : sinon le Postfix de CUCoreLib
-    //    réécrirait quand même le save.sv existant.
+    //    réécrirait quand même le save.sv existant (CUCoreLib 1.2 vise toujours save.sv, même avec le jeu 1.1.0).
     //    0.6.3 : en solo, le bouton devient « Quitter » (QuitLabel.cs) et ramène au menu, comme le tutoriel :
-    //    ni save.sv, ni deepestlayer, ni XP de couche (WorldGeneration.cs:1448-1457 sauté). La session se ferme
+    //    ni sauvegarde (save.sv en 1.0.2, <GUID>.sv en 1.1.0), ni deepestlayer, ni XP de couche (WorldGeneration.cs:1448-1457 sauté). La session se ferme
     //    au chargement du menu (MenuAwakeClosePatch). En lobby : bloqué sans effet jusqu'à la 0.8.
     [HarmonyPatch(typeof(WorldGeneration), "SaveAndExit")]
     internal static class SaveAndExitBlockPatch

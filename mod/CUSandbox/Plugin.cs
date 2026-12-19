@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CUSandbox
 {
-    [BepInPlugin(Guid, "CU Sandbox", "1.1.0")]
+    [BepInPlugin(Guid, "CU Sandbox", "1.1.1.0")]
     // Chargé après Together s'il est présent, pour trouver ses méthodes par leur nom.
     [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin

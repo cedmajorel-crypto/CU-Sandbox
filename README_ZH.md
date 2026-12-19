@@ -12,7 +12,7 @@
 
 ## 前置要求
 
-- Casualties: Unknown 1.0.2 完整版或免费试玩版，Windows 系统。
+- Casualties: Unknown 1.0.2 或 1.1.0 完整版，或免费试玩版，Windows 系统。
 - BepInEx 5.4.23.5（Windows x64）：  
   https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
 - 不需要其他任何模组。
@@ -111,8 +111,8 @@ Casualties Unknown\                          (游戏文件夹)
 - 沙盒从不保存游戏。
 - 进入沙盒时会复制你的存档文件夹，离开时放回原处；即使按了 Alt+F4 或游戏崩溃也一样
   （会在下次启动时放回）。副本保存在 `%USERPROFILE%\AppData\LocalLow\Orsoniks\CUSandbox\`。
-- **完整版和试玩版共用同一个存档**（`save.sv`）、同样的设置和进度：在其中一个游戏中游玩
-  会覆盖另一个的存档。这是游戏本身的机制，不是 CU Sandbox 造成的。沙盒副本也是共用的，
+- **完整版和试玩版共用同一个存档文件夹**、同样的设置和进度：在其中一个游戏中游玩
+  可能会覆盖或删除另一个的存档。这是游戏本身的机制，不是 CU Sandbox 造成的。沙盒副本也是共用的，
   两个游戏都能放回你的存档。其中一个打开时，另一个会拒绝启动沙盒（“请关闭另一个游戏”）。
 - 如果你在崩溃之后、CU Sandbox 放回存档之前玩了一局正式游戏，旧副本**不会**覆盖你较新的存档：
   它会被移到一旁，菜单顶部的橙色提示会告诉你它在哪里。
@@ -152,7 +152,7 @@ Casualties Unknown\                          (游戏文件夹)
     `CasualtiesUnknown.exe` 旁边（不在子文件夹里）。
   - 否则：请确认 `CUSandbox` 文件夹直接位于 `BepInEx\plugins\` 中
     （而不是 `BepInEx\plugins\CUSandbox\CUSandbox\`）。
-    `BepInEx\LogOutput.log` 中应包含 `Loading [CU Sandbox 1.1.0]`。
+    `BepInEx\LogOutput.log` 中应包含 `Loading [CU Sandbox 1.1.1.0]`。
 - **主菜单没有玩偶**：在版本号上方找文字按钮 **沙盒模式**（节日活动会隐藏玩偶）。
 - **“在试玩版中，请先停用 Casualties: Together”**：试玩版中 Together 已启用。按下面的方法停用；
   想重新启用时，使用 **MP MOD** 按钮。注意这个设置与完整版共用。

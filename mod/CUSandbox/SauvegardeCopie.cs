@@ -10,13 +10,18 @@ namespace CUSandbox
 {
     // 0.8.2e : copie du dossier de sauvegarde avant une session sandbox, remise en place après.
     // Pourquoi : un autre mod (QoL Unknown) écrit sa propre sauvegarde (autosave.sv) avec son propre code pendant
-    // le sandbox ; le jeu n'a qu'une fonction d'écriture (SaveSystem.SaveGame → save.sv), donc rien à bloquer côté jeu.
+    // le sandbox ; le jeu n'a qu'une fonction d'écriture (SaveSystem.SaveGame : save.sv en 1.0.2, un nouveau <GUID>.sv
+    // par sauvegarde en 1.1.0), bloquée par ses appelants pendant la session (Patches.cs).
     //
     // Règles (décision de heuryus, 05/12/2026) :
     //  - la marque est écrite APRÈS une copie vérifiée ; elle reste tant que la remise en place n'a pas réussi ;
     //  - remise en place au retour au menu et au lancement du jeu (avant tout chargement de partie) ;
     //  - la copie est effacée seulement après une remise en place réussie, la marque en dernier ;
     //  - fichiers apparus pendant la session : listés au journal, jamais supprimés ;
+    //    1.1.1 : sauf un fichier de sauvegarde (*.sv), qui serait un nouvel emplacement de la vraie partie : doute, donc
+    //    refus, et le fichier est rangé avec la copie refusée (emplacements_apparus\), déplacé, jamais supprimé ;
+    //    seule exception : session en hôte de lobby (ligne « session » de la marque), *.sv sous mp_debug_save\ (monde
+    //    Debug de Together) : laissé en place, ligne au journal, pas de refus ;
     //  - settings.json (réglages du joueur) et les journaux Unity ne sont ni copiés ni remis.
     //
     // 1.1.0b (rapports\2026-12-10_etude_demo.md §4, décisions de heuryus du 10/12) :
@@ -63,6 +68,8 @@ namespace CUSandbox
         private const string NomMarqueTmp = "session_en_cours.tmp", SuffixeTmp = ".cusandbox_tmp", PrefixeRefus = "copie_refusee_";
         private const string SuffixeAvant = ".cusandbox_avant", NomAutreJeu = "autre_jeu.txt", NomVerrou = "verrou.txt";
         private const string NomAttente = "refus_en_attente.txt";
+        private const string NomApparus = "emplacements_apparus"; // 1.1.1, dans le dossier du refus
+        private const string SessionLobby = "lobby", DossierDebug = "mp_debug_save"; // 1.1.1, exception du lobby
 
         // Lu une fois, sur le fil Unity (Application est une API Unity) : le minuteur n'utilise que la valeur gardée.
         private static string dossierSave;
@@ -110,15 +117,16 @@ namespace CUSandbox
         internal static bool MarqueExiste => MarqueCommune || File.Exists(Path.Combine(AncienneBase, NomMarque));
 
         // Au clic sur Sandbox (MenuEntry.Launch), AVANT la demande de session. Faux = pas de copie, donc pas de session.
-        internal static bool Prendre()
+        // lobby : session lancée en hôte de lobby Together (monde Debug de Together), écrit dans la marque (1.1.1).
+        internal static bool Prendre(bool lobby = false)
         {
             RefusAuClic = false;
             if (!Verrouiller("clic Sandbox")) return false;
-            try { return PrendreVerrouille(); }
+            try { return PrendreVerrouille(lobby); }
             finally { Deverrouiller(); }
         }
 
-        private static bool PrendreVerrouille()
+        private static bool PrendreVerrouille(bool lobby)
         {
             string copie = Path.Combine(Base, NomCopie), marquePath = Path.Combine(Base, NomMarque), tmp = Path.Combine(Base, NomMarqueTmp);
             // Une copie encore en place au clic : doute, donc refus (rangée), sauf session vivante dans l'autre jeu.
@@ -174,6 +182,7 @@ namespace CUSandbox
                     "jeu\t" + Paths.GameRootPath,
                     "processus\t" + Pid,
                     "demarrage\t" + Demarrage.Ticks,
+                    "session\t" + (lobby ? SessionLobby : "solo"),
                     "fichiers\t" + lignes.Count
                 };
                 marque.AddRange(lignes);
@@ -182,7 +191,8 @@ namespace CUSandbox
                 File.WriteAllLines(tmp, marque.ToArray());
                 File.Move(tmp, marquePath);
                 CopieDeCeProcessus = true;
-                Plugin.Note("sauvegarde : copie de " + lignes.Count + " fichier(s) avant la session (" + copie + ").");
+                Plugin.Note("sauvegarde : copie de " + lignes.Count + " fichier(s) avant la session " + (lobby ? "en hôte de lobby" : "solo") +
+                            " (" + copie + ").");
                 DemarrerMinuteur();
                 return true;
             }
@@ -348,6 +358,39 @@ namespace CUSandbox
                     Battre(); // fermeture du jeu : un autre mod peut écrire juste après nous (QoL) ; c'est encore la session
                 }
 
+                // 1.1.1 (décision de Ced, 18/12) : le jeu 1.1.0 crée un NOUVEAU fichier <GUID>.sv à chaque sauvegarde, au
+                // lieu de réécrire save.sv. Un fichier de sauvegarde absent de la copie est donc apparu pendant la session
+                // (après un plantage, ceux d'après la session ont déjà fait refuser plus haut, dans Controler) : il serait
+                // devenu un nouvel emplacement de la vraie partie. Doute, donc refus. Ceux écrits depuis le début de la
+                // session sont rangés à part avec la copie refusée (déplacés, jamais supprimés) ; un fichier plus ancien
+                // que la session (recopié à la main avec sa date) n'a pas pu être écrit par elle : laissé en place.
+                var svApparus = Fichiers(DossierSave).Where(rel => EstSauvegarde(rel) && !copies.ContainsKey(rel)).ToList();
+                // 1.1.1 (décision de Ced, 19/12) : seule exception, une session lancée en hôte de lobby (ligne « session »
+                // de la marque ; absente = solo) : le monde Debug de Together écrit ses .sv dans mp_debug_save\ (règle
+                // DebugWorldSaveSystem, commande de point d'apparition ; Together 5.5.7 SavesystemPatch.cs:73-84,
+                // PlayerCheckpoint.cs:151-258). Ce n'est pas un emplacement de la vraie partie : laissé en place, comme un
+                // fichier qui n'est pas une sauvegarde, avec une ligne au journal, sans refus. Partout ailleurs (racine,
+                // mp_save\, mp_host_save\...) et en solo : doute, donc refus, comme avant.
+                if (Lire(meta, "session") == SessionLobby)
+                {
+                    var debug = svApparus.Where(EstMondeDebug).ToList();
+                    if (debug.Count > 0)
+                    {
+                        Plugin.Note("sauvegarde : session en hôte de lobby, fichier(s) du monde Debug de Together apparu(s) dans " +
+                                    DossierDebug + "\\ (laissés en place, pas un emplacement de la vraie partie) : " +
+                                    string.Join(", ", debug.ToArray()) + ".");
+                        svApparus = svApparus.Where(rel => !EstMondeDebug(rel)).ToList();
+                    }
+                }
+                if (svApparus.Count > 0)
+                {
+                    DateTime debutSession = File.GetLastWriteTimeUtc(marquePath).AddSeconds(-MargeSecondes);
+                    var aRanger = svApparus.Where(rel => File.GetLastWriteTimeUtc(Path.Combine(DossierSave, rel)) >= debutSession).ToList();
+                    return Refuser(b, quand, "fichier(s) de sauvegarde apparu(s) pendant la session sandbox, absent(s) de la copie : " +
+                                             string.Join(", ", svApparus.ToArray()) + " (le jeu crée un nouvel emplacement à chaque sauvegarde)",
+                                   aRanger);
+                }
+
                 // 1. Toute la copie est vérifiée AVANT d'écrire un seul fichier : jamais de sauvegarde mélangée.
                 foreach (var kv in copies)
                 {
@@ -464,9 +507,9 @@ namespace CUSandbox
                 // peut avoir été écrit par un mod pendant la session (monde Debug de Together, autosave de QoL : test 110b,
                 // copie de 13:07). Il est ignoré : la remise ne touche jamais un fichier hors de la copie, il reste tel quel.
                 // Un fichier de la copie modifié ou supprimé fait toujours refuser. Exception (décision de Ced, 10/12) : un
-                // save.sv apparu (y compris mp_save\...\save.sv) est le signe d'une vraie partie : compté comme modifié, refus.
-                if (ancien && !copies.ContainsKey(rel) &&
-                    !string.Equals(Path.GetFileName(rel), "save.sv", StringComparison.OrdinalIgnoreCase))
+                // fichier de sauvegarde apparu (y compris mp_save\...\save.sv) est le signe d'une vraie partie : compté comme
+                // modifié, refus. 1.1.1 : tout *.sv (le jeu 1.1.0 écrit <GUID>.sv à chaque sauvegarde), pas seulement save.sv.
+                if (ancien && !copies.ContainsKey(rel) && !EstSauvegarde(rel))
                 {
                     apparus.Add(rel + " (" + t.ToLocalTime().ToString("dd/MM HH:mm:ss") + ")");
                     continue;
@@ -559,6 +602,19 @@ namespace CUSandbox
             return true;
         }
 
+        // 1.1.1 : fichier de sauvegarde du jeu (un emplacement) : save.sv (jeu 1.0.2, Together) ou <GUID>.sv (jeu 1.1.0),
+        // dans le dossier de sauvegarde ou un sous-dossier (mp_save\...).
+        internal static bool EstSauvegarde(string rel) =>
+            string.Equals(Path.GetExtension(rel), ".sv", StringComparison.OrdinalIgnoreCase);
+
+        // 1.1.1 : fichier sous mp_debug_save\ (premier dossier du chemin, exactement), le monde Debug de Together.
+        internal static bool EstMondeDebug(string rel)
+        {
+            string r = rel.Replace('/', '\\');
+            int i = r.IndexOf('\\');
+            return i > 0 && string.Equals(r.Substring(0, i), DossierDebug, StringComparison.OrdinalIgnoreCase);
+        }
+
         // Nom qu'une copie ne doit jamais contenir : fichier exclu (réglages, journaux) ou fichier temporaire du mod.
         private static bool NomInterdit(string rel)
         {
@@ -647,7 +703,9 @@ namespace CUSandbox
         // DOUTE = REFUS : copie, marque, battement.txt et autre_jeu.txt rangés dans copie_refusee_<date>[_n] (nom libre,
         // jamais rien écrasé), rien écrit dans la sauvegarde, battement arrêté, avis orange tout de suite.
         // Vrai = rangée ; faux = rangement impossible : rien d'autre n'est écrit ni effacé, on prévient.
-        private static bool Refuser(string b, string quand, string pourquoi)
+        // 1.1.1 : svARanger = fichiers de sauvegarde apparus pendant la session (chemins relatifs) : déplacés dans
+        // <dossier du refus>\emplacements_apparus\, APRÈS le rangement de la copie, jamais écrasés ni supprimés.
+        private static bool Refuser(string b, string quand, string pourquoi, IList<string> svARanger = null)
         {
             string marquePath = Path.Combine(b, NomMarque);
             if (!File.Exists(marquePath)) return true; // plus rien en place
@@ -674,7 +732,9 @@ namespace CUSandbox
                 InterdireRemise(b, quand, pourquoi); // 3e relecture : plus aucune remise à ce lancement
                 Plugin.Warn("sauvegarde : copie refusée mais impossible à ranger (" + e.Message + ") : rien d'autre n'est écrit ni effacé ; " +
                             "elle reste dans " + b + (Directory.Exists(dest) ? " (en partie dans " + dest + ")" : "") +
-                            ". Pas de sandbox tant qu'elle est là ; nouvel essai au prochain lancement du jeu.");
+                            ". Pas de sandbox tant qu'elle est là ; nouvel essai au prochain lancement du jeu." +
+                            (svARanger != null && svARanger.Count > 0 ? " Fichier(s) de sauvegarde apparu(s) laissé(s) en place : " +
+                                                                        string.Join(", ", svARanger.ToArray()) + "." : ""));
                 Plugin.AvisSauvegarde("save_doubt", null);
                 return false;
             }
@@ -684,12 +744,47 @@ namespace CUSandbox
             // après une remise (test 110b : dossier vide laissé après le refus de la copie de 13:07).
             if (string.Equals(b, AncienneBase, StringComparison.OrdinalIgnoreCase))
                 try { if (Directory.Exists(b) && !Directory.EnumerateFileSystemEntries(b).Any()) Directory.Delete(b); } catch { }
+            if (svARanger != null && svARanger.Count > 0) RangerApparus(svARanger, dest);
             string copieRangee = Path.Combine(dest, NomCopie);
             Plugin.Warn("sauvegarde : rien n'a été remis en place, ta partie actuelle est gardée. La copie d'avant la session est dans " +
                         copieRangee + " : pour y revenir, jeu fermé, recopier son contenu dans " + DossierSave +
                         ". Sinon, tu peux supprimer le dossier " + dest + ".");
             Plugin.AvisSauvegarde("save_refused", copieRangee);
             return true;
+        }
+
+        // 1.1.1 : fichiers de sauvegarde apparus pendant la session, sortis du dossier de sauvegarde pour que le jeu ne
+        // les propose pas comme emplacements. Un par un (même disque : déplacement atomique), sans jamais écraser ; un
+        // échec laisse le fichier à sa place (jamais supprimé, jamais à moitié copié) et le dit au journal.
+        private static void RangerApparus(IList<string> rels, string dest)
+        {
+            string dossier = Path.Combine(dest, NomApparus);
+            var ranges = new List<string>();
+            var laisses = new List<string>();
+            foreach (string rel in rels)
+            {
+                string src = Path.Combine(DossierSave, rel), dst = Path.Combine(dossier, rel);
+                try
+                {
+                    if (!CheminSur(rel)) throw new IOException("chemin hors du dossier de sauvegarde");
+                    if (File.Exists(dst) || Directory.Exists(dst)) throw new IOException("destination déjà présente : " + dst);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dst));
+                    File.Move(src, dst);
+                    ranges.Add(rel);
+                }
+                catch (Exception e) { laisses.Add(rel + " (" + e.Message + ")"); }
+            }
+            // Rien n'a pu être rangé : notre dossier (et ses sous-dossiers) reste vide, il est retiré. Jamais un fichier.
+            if (ranges.Count == 0)
+                try { if (Directory.Exists(dossier) && !Directory.EnumerateFiles(dossier, "*", SearchOption.AllDirectories).Any()) Directory.Delete(dossier, true); }
+                catch { }
+            if (ranges.Count > 0)
+                Plugin.Warn("sauvegarde : fichier(s) de sauvegarde apparu(s) pendant la session rangé(s) dans " + dossier +
+                            " (pas supprimés) : " + string.Join(", ", ranges.ToArray()) + ". Pour en garder un comme emplacement : " +
+                            "jeu fermé, le recopier dans " + DossierSave + ".");
+            if (laisses.Count > 0)
+                Plugin.Warn("sauvegarde : fichier(s) de sauvegarde apparu(s) impossible(s) à ranger, laissé(s) en place : " +
+                            string.Join(", ", laisses.ToArray()) + ".");
         }
 
         // Au lancement : copies refusées encore présentes (une ligne).

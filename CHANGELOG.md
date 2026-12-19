@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 — Compatible with game version 1.1.0
+- Tested on game version 1.1.0: save slots, layers 1–9, decor, enemies, progress protection, and Casualties Together lobbies.
+- Safer save protection with the new save slots: any unexpected new save file is treated as a doubt, set aside (never deleted) and reported.
+- Elder Thornbacks no longer spawn (and dig holes) when Creatures are turned off.
+- Still works with the free demo.
+
 ## 1.1.0
 
 Demo support, and a stronger save protection.

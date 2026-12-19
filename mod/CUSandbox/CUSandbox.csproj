@@ -1,12 +1,13 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- CU Sandbox : mod bac à sable pour Casualties: Unknown 1.0.2.
+  <!-- CU Sandbox : mod bac à sable pour Casualties: Unknown 1.0.2 et 1.1.0 (et la démo).
+       Compilé contre l'Assembly-CSharp.dll du jeu installé (GameDir) : en 1.1.0 depuis le 14/12/2026.
        Aucune copie automatique : le DLL est déployé à la main (voir PROTOCOLE_TEST_DEBUG.md). -->
   <PropertyGroup>
     <TargetFramework>net48</TargetFramework>
     <AssemblyName>CUSandbox</AssemblyName>
     <RootNamespace>CUSandbox</RootNamespace>
     <Product>CU Sandbox</Product>
-    <Version>1.1.0</Version>
+    <Version>1.1.1.0</Version>
     <PathMap>$(MSBuildProjectDirectory)=CUSandbox</PathMap>
     <Deterministic>true</Deterministic>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
