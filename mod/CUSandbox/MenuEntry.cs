@@ -43,6 +43,7 @@ namespace CUSandbox
                 try { peluche = PelucheMenu.Creer(__instance, menuButtons, OnClick); }
                 catch (Exception e) { Plugin.Log.LogError("[CU Sandbox] peluche du menu : échec : " + e); }
                 if (peluche && label != null) label.gameObject.SetActive(false);
+                RappelEndorsement.Proposer(__instance, version); // 1.2.0 : après une session, au plus une fois par jour
             }
             catch (Exception e)
             {
@@ -128,7 +129,7 @@ namespace CUSandbox
         // Clic sur Sandbox : mêmes refus qu'en 0.4, puis ouverture de l'écran (rien n'est lancé ici).
         private static void OnClick()
         {
-            if (launching || SandboxScreen.IsOpen) return;
+            if (launching || SandboxScreen.IsOpen || RappelEndorsement.IsOpen) return;
             PreRunScript menu = PreRunScript.instance;
             if (menu == null || versionLabel == null) return;
             if (!CanLaunch(menu, out string role)) return;
@@ -206,21 +207,7 @@ namespace CUSandbox
                                     SandboxContent.Spawns spawns)
         {
             if (launching || menu == null) return false;
-            // 1.1.0b : l'autre jeu (complet ou démo) partage la sauvegarde : pas de sandbox tant qu'il est ouvert.
-            if (SauvegardeCopie.AutreJeuOuvert(out string autre))
-            {
-                Refuse(menu, Textes.T("refuse_other_game"), "un autre Casualties Unknown est ouvert (" + autre + ") : il partage la sauvegarde, pas de sandbox.");
-                return false;
-            }
-            // 1.1.0b : copie de la sauvegarde AVANT la demande de session (Pending jamais posé sans copie).
-            if (!SauvegardeCopie.Prendre(role == "hôte"))
-            {
-                if (SauvegardeCopie.RefusAuClic) // ancienne copie rangée à ce clic : voir l'avis, le clic suivant ouvre la session
-                    Refuse(menu, Textes.T("refuse_old_copy_set_aside"), "ancienne copie refusée et rangée à ce clic : pas de session, reclic nécessaire.");
-                else
-                    Refuse(menu, Textes.T("refuse_save_copy"), "copie de la sauvegarde impossible ou ancienne copie en attente : pas de session (détails plus haut).");
-                return false;
-            }
+            if (!AutreJeuFerme(menu) || !CopieDeSession(menu, role == "hôte")) return false;
             // 1.1.0b : toute erreur après la copie (avant ou après la demande de session) passe par « doute = refus » :
             // jamais une marque sans session.
             try
@@ -279,6 +266,90 @@ namespace CUSandbox
                 SauvegardeCopie.Abandonner("échec du lancement", "erreur au lancement de la sandbox (" + (e.InnerException ?? e).Message + ")");
                 SandboxSession.CancelPending("échec du lancement");
                 Plugin.Log.LogError("[CU Sandbox] lancement de la sandbox : échec : " + (e.InnerException ?? e).Message);
+                Refuse(menu, Textes.T("refuse_launch_failed"), null);
+                return false;
+            }
+        }
+
+        // 1.1.0b : l'autre jeu (complet ou démo) partage la sauvegarde : pas de sandbox tant qu'il est ouvert.
+        private static bool AutreJeuFerme(PreRunScript menu)
+        {
+            if (!SauvegardeCopie.AutreJeuOuvert(out string autre)) return true;
+            Refuse(menu, Textes.T("refuse_other_game"), "un autre Casualties Unknown est ouvert (" + autre + ") : il partage la sauvegarde, pas de sandbox.");
+            return false;
+        }
+
+        // 1.1.0b : copie de la sauvegarde AVANT la demande de session (Pending jamais posé sans copie).
+        private static bool CopieDeSession(PreRunScript menu, bool lobby)
+        {
+            if (SauvegardeCopie.Prendre(lobby)) return true;
+            if (SauvegardeCopie.RefusAuClic) // ancienne copie rangée à ce clic : voir l'avis, le clic suivant ouvre la session
+                Refuse(menu, Textes.T("refuse_old_copy_set_aside"), "ancienne copie refusée et rangée à ce clic : pas de session, reclic nécessaire.");
+            else
+                Refuse(menu, Textes.T("refuse_save_copy"), "copie de la sauvegarde impossible ou ancienne copie en attente : pas de session (détails plus haut).");
+            return false;
+        }
+
+        // 1.2.0 : « S'entraîner dans sa vraie partie » (décisions de Ced du 22/12). Le personnage et la couche viennent de
+        // l'emplacement ; jeu 1.1.0 complet seulement ; refusé en lobby Together. Ordre :
+        //  1. copie de l'emplacement dans entrainement\ (empreinte de l'original vérifiée avant et après) ;
+        //  2. copie de la sauvegarde de la session, comme pour toute session ;
+        //  3. le jeu reçoit le chemin de la COPIE (runToLoad), jamais celui de l'original.
+        // original : chemin de l'emplacement choisi dans la liste (EntrainementJeu.Emplacements).
+        internal static bool LaunchPractice(PreRunScript menu, string role, string original)
+        {
+            if (launching || menu == null) return false;
+            if (!EntrainementJeu.Disponible)
+            {
+                Refuse(menu, Textes.T("refuse_practice_unavailable"), "entraînement : chargement par emplacement absent (démo ou jeu 1.0.2), rien n'est lancé.");
+                return false;
+            }
+            if (role != "solo")
+            {
+                Refuse(menu, Textes.T("refuse_practice_lobby"), "entraînement refusé hors solo (rôle : " + role + ") : rien n'est lancé.");
+                return false;
+            }
+            if (!AutreJeuFerme(menu)) return false;
+
+            string copie = Entrainement.Preparer(original, out string raison);
+            if (copie == null)
+            {
+                Refuse(menu, Textes.T("refuse_practice_copy"), null); // raison déjà au journal (Entrainement.Preparer)
+                return false;
+            }
+            if (!EntrainementJeu.Lire(copie, out EntrainementJeu.Emplacement slot, out string erreur))
+            {
+                Entrainement.Nettoyer("copie illisible");
+                Refuse(menu, Textes.T("refuse_practice_copy"), "entraînement : copie illisible (" + erreur + "), effacée ; rien n'est lancé.");
+                return false;
+            }
+            if (!CopieDeSession(menu, false))
+            {
+                Entrainement.Nettoyer("pas de copie de la sauvegarde");
+                return false;
+            }
+            try
+            {
+                JeuComplet.ChoisirPersonnage(slot.Personnage); // comme LoadRun (PreRunScript.cs:243)
+                SaveSystem.loadedRun = false;
+                ViderRunToLoad();
+                // Même préréglage que la sandbox normale ; la copie chargée remet ensuite les réglages de la partie.
+                WorldGeneration.runSettings = new Dictionary<string, object>(RunSettings.GetPreset("normal").presetValues);
+                SandboxSession.Request(slot.Personnage, slot.Couche, false, false, SandboxContent.Spawns.All, practice: true);
+                EntrainementJeu.DonnerAuJeu(copie);
+                launching = true;
+                Plugin.Diag("lancement de l'entraînement en solo (PreRunScript.WaitLoad), copie " + copie + ".");
+                menu.StartCoroutine(menu.WaitLoad());
+                return true;
+            }
+            catch (Exception e)
+            {
+                launching = false;
+                EntrainementJeu.Vider();
+                SauvegardeCopie.Abandonner("échec du lancement", "erreur au lancement de l'entraînement (" + (e.InnerException ?? e).Message + ")");
+                SandboxSession.CancelPending("échec du lancement");
+                Entrainement.Nettoyer("échec du lancement");
+                Plugin.Log.LogError("[CU Sandbox] lancement de l'entraînement : échec : " + (e.InnerException ?? e).Message);
                 Refuse(menu, Textes.T("refuse_launch_failed"), null);
                 return false;
             }

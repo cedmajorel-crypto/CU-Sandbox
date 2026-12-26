@@ -151,7 +151,7 @@ namespace CUSandbox
 
         // Le jeu renvoie un nom décoré, par exemple [SAW-01] "Experiment" (journal de l'essai 05b) :
         // on garde le texte entre guillemets ("…", « … », 「…」, “…”), sinon le nom fixe.
-        private static string CharacterName(int id)
+        internal static string CharacterName(int id)
         {
             string fallback = id == 0 ? "Experiment" : id == 1 ? "Milky" : "Dune";
             string raw = null, kept = fallback;
@@ -294,6 +294,73 @@ namespace CUSandbox
             return list;
         }
 
+        // ---- 1.2.0 : onglet Liquides (demande de TimeSignMaid, plan validé par Ced le 22/12/2026) ----
+        // Jeu complet : tout le registre des liquides (Liquids.Registry, comme l'autocomplétion de « addliquid »,
+        // ConsoleScript.cs:942-968). Démo : seulement ce qu'on peut y rencontrer, avec la même règle que les objets
+        // (ce qui existe dans les fichiers de la démo), sources relevées le 22/12 dans le code et les fichiers de la démo :
+        //  1. contenu de départ d'un objet de l'onglet Objets (LiquidItemInfo.defaultContents) ;
+        //  2. liquide déjà posé dans le prefab d'un de ces objets (WaterContainerItem.stack) ;
+        //  3. résultat liquide d'une recette (RecipeResult.isLiquid) ;
+        //  4. liquides du monde des couches : water, groundwater (WorldGeneration.cs:850), sap (:3264), oil
+        //     (OilPipeScript.cs:20). lumalgae et dirtywater : aucune source trouvée dans la démo, donc écartés.
+        // Liste construite une fois par langue (le nom vient du jeu), comme SpawnItems ; écrite au journal.
+        internal struct LiquidDef
+        {
+            internal string Id;
+            internal string Name;
+            internal UnityEngine.Color Color;
+        }
+
+        private static readonly string[] LiquidesDuMondeDemo = { "water", "groundwater", "sap", "oil" };
+        private static List<LiquidDef> liquids;
+        private static string liquidsLang;
+
+        internal static List<LiquidDef> Liquids()
+        {
+            string lang = Locale.currentLangName ?? "";
+            if (liquids != null && liquidsLang == lang) return liquids;
+            liquidsLang = lang;
+            var ids = new HashSet<string>(global::Liquids.Registry.Keys);
+            int registre = ids.Count;
+            if (Edition.Demo) ids.IntersectWith(SourcesDemo());
+            var list = new List<LiquidDef>();
+            foreach (string id in ids)
+            {
+                LiquidType t = global::Liquids.Registry[id];
+                string name = null;
+                try { name = t.localeFromItem ? Locale.GetItem(id) : Locale.GetOther(t.localeName); } catch { }
+                if (string.IsNullOrEmpty(name)) name = id;
+                list.Add(new LiquidDef { Id = id, Name = name, Color = t.color });
+            }
+            list.Sort((a, b) => StringComparer.OrdinalIgnoreCase.Compare(CraftStyleMenu.Clean(a.Name), CraftStyleMenu.Clean(b.Name)));
+            liquids = list;
+            string resume = "onglet Liquides : " + list.Count + " liquides" + (Edition.Demo ? " rencontrables dans la démo, sur " + registre + " au registre" : "") +
+                            " : " + string.Join(", ", list.Select(l => l.Id).ToArray()) + ".";
+            if (Edition.Demo) Plugin.Note(resume);
+            else Plugin.Diag(resume);
+            return list;
+        }
+
+        // Démo : liquides qui ont une source (voir plus haut). Lecture seule : prefabs, registre et recettes.
+        private static HashSet<string> SourcesDemo()
+        {
+            var sources = new HashSet<string>(LiquidesDuMondeDemo);
+            Dictionary<string, ItemInfo> global = Item.GlobalItems ?? new Dictionary<string, ItemInfo>();
+            foreach (SpawnItem it in SpawnItems())
+            {
+                if (global.TryGetValue(it.Id, out ItemInfo info) && info is LiquidItemInfo li && li.defaultContents != null)
+                    foreach (LiquidStack s in li.defaultContents) if (s != null && !string.IsNullOrEmpty(s.liquidId)) sources.Add(s.liquidId);
+                UnityEngine.GameObject g = UnityEngine.Resources.Load<UnityEngine.GameObject>(it.Id);
+                WaterContainerItem w = g != null ? g.GetComponent<WaterContainerItem>() : null;
+                if (w != null && w.stack != null)
+                    foreach (LiquidStack s in w.stack) if (s != null && !string.IsNullOrEmpty(s.liquidId)) sources.Add(s.liquidId);
+            }
+            if (Recipes.recipes != null)
+                foreach (Recipe r in Recipes.recipes)
+                    if (r != null && r.result != null && r.result.isLiquid && !string.IsNullOrEmpty(r.result.id)) sources.Add(r.result.id);
+            return sources;
+        }
+
         // ---- 0.7.1 : sous-filtres de l'onglet Objets (les 6 onglets du vrai craft) ----
         internal static string[] FilterNames() => new[]
         {
@@ -419,7 +486,7 @@ namespace CUSandbox
         // ---- 0.7.3 : onglet Ennemis (plan 0.7.3 §1, décisions de heuryus du 29/11) ----
         // 10 ennemis des couches 1 à 9. Décalage et dispersion au-dessus du sol = ceux de la génération du monde
         // (WorldGeneration.cs:1975-2361, DistributeEntities). Mis de côté (groupe « Spécial », après étude) :
-        // thornbackelder (creuse un trou forcé, ElderThornbackBehaviour.cs:24),
+        // thornbackelder (creuse un trou forcé, ElderThornbackBehaviour.cs:24 ; ajouté en 1.2.0 avec ses gardes, GrandThornback.cs),
         // turret / ceilingturret (murs et plafonds), heatfern (plante, onglet Décor).
         // 0.7.5 : guard ajouté (couche 12, étude du 29/11).
         internal static readonly int[] ItemQuantities = { 1, 5, 10 };
@@ -467,6 +534,8 @@ namespace CUSandbox
             E("cavetick", "cavetick", "1-2, 5, 7", 1, 1f, 0f),
             E("wallbiter", "wallbiter", "3-5", 3, 4.8f, 0f),
             E("thornbackyoung", "thornbackyoung", "5", 5, 4.8f, 0f),
+            // 1.2.0 : grand Thornback, un seul à la fois et loin des bords (GrandThornback.cs) : il creuse un trou forcé.
+            E(GrandThornback.Id, GrandThornback.Id, "5", 5, 4.8f, 0f),
             E("overgrowntick", "overgrowntick", "5, 7", 5, 4.8f, 0f),
             E("snowstrider", "snowstrider", "6", 6, 4.8f, 0f),
             E("crystalenemy", "crystalenemy", "8", 8, 1f, 0f),
@@ -610,7 +679,7 @@ namespace CUSandbox
         // Couches affichées dans la démo (au-delà de 5 retiré) ; shadecrawler a un texte (cusandbox_layersdemo_shadecrawler).
         private static readonly Dictionary<string, string> CouchesDemo = new Dictionary<string, string>
         {
-            { "CaveTicks", "1-2, 5" }, { "cavetick", "1-2, 5" }, { "overgrowntick", "5" }, { "thornbackyoung", "5" },
+            { "CaveTicks", "1-2, 5" }, { "cavetick", "1-2, 5" }, { "overgrowntick", "5" }, { "thornbackyoung", "5" }, { GrandThornback.Id, "5" },
             { "turret", "3-4" },
         };
 

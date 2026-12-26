@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace CUSandbox
 {
-    [BepInPlugin(Guid, "CU Sandbox", "1.1.1.0")]
+    [BepInPlugin(Guid, "CU Sandbox", "1.2.0.0")]
     // Chargé après Together s'il est présent, pour trouver ses méthodes par leur nom.
     [BepInDependency("CasualtiesMP", BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BaseUnityPlugin
@@ -33,6 +33,7 @@ namespace CUSandbox
                 "Pour les tests, ne pas activer. Nom d'un filet compté comme manquant (ex. AchievementBlockPatch) : le sandbox refuse alors de se lancer. false = inactif. / For tests only, do not enable.");
             SimulerDemo = Config.Bind("Debug", "SimulerDemo", false,
                 "Pour les tests, ne pas activer. true = le jeu complet se comporte comme la démo (patchs de la démo, pas de bouton Sandbox). / For tests only, do not enable.");
+            RappelEndorsement.Lier(Config); // 1.2.0 : rappel d'endorsement (section [Reminder])
             Textes.Charger(); // 0.8.1 : textes FR / EN / chinois (DLL, remplacés par le dossier Locales s'il existe)
             // 0.8.2e : session interrompue (Alt+F4, plantage, Gestionnaire des tâches) → sauvegarde remise en place
             // avant le menu. À la fermeture : essai aussi, mais la marque reste (un autre mod peut écrire après nous).
@@ -45,6 +46,7 @@ namespace CUSandbox
             // 1.1.0b : copie commune au jeu complet et à la démo ; doute = refus (avis au menu tout de suite, AvisSauvegarde).
             SauvegardeCopie.RemettreEnPlace(false, "lancement du jeu", auLancement: true);
             SauvegardeCopie.SignalerRefusees();
+            Entrainement.Nettoyer("lancement du jeu"); // 1.2.0 : copie d'entraînement restée après un plantage
             Application.quitting += () =>
             {
                 SauvegardeCopie.ArreterMinuteur(pourDeBon: true); // 1.1.0c, 2e version : minuteur d'arrière-plan arrêté proprement
@@ -60,10 +62,7 @@ namespace CUSandbox
             DemarrerNormal();
         }
 
-        // Séparé d'Awake (et jamais mis en ligne) : dans la démo, ce code n'est même pas compilé à la volée, donc les
-        // classes du jeu complet absentes de la démo ne sont jamais chargées.
-        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
-        private static void DemarrerDemo() => AvisMenu("demo_not_supported", false, 0);
+        // 1.2 (finition) : DemarrerDemo et le texte « démo pas encore prise en charge » retirés (plus appelés depuis la 1.1.0d).
 
         // Texte au menu principal, au-dessus du numéro de version (DemoNotice, Filets.cs). rang 1 = au-dessus du rang 0.
         private static DemoNotice AvisMenu(string cle, bool important, int rang, string arg = null)

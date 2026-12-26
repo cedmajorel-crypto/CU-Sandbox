@@ -11,6 +11,7 @@ I made this while working on my other mod, CU Emotes. I needed to test my emotes
 ## Requirements
 
 - Casualties: Unknown 1.0.2 or 1.1.0 (full game) or the free demo, on Windows.
+  Practice in your own run needs the full game 1.1.0.
 - BepInEx 5.4.23.5 (Windows x64):  
   https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
 - No other mod is needed.
@@ -107,6 +108,15 @@ during the session.
   to place them, up to 60 m away. Aim at empty air and enemies drop to the
   ground below. If a spot does not work, a message tells you why ("Too far",
   "no ground below"…).
+- **The Elder thornback** (the layer 5 boss) is in the Enemies tab: one at a
+  time, on the layers, away from the edges of the world and from structures.
+- **Liquids tab** of the F3 menu: hold a liquid container (canteen, bottle,
+  barrel…), click a liquid, and the container is emptied then filled to the
+  brim with it.
+- **Practice in your own run** (full game 1.1.0): on the launch screen, pick
+  one of your saves and play a copy of it in the sandbox, with its character,
+  layer and inventory, right where you left off. Your real save is only read,
+  never changed.
 - **Player powers** (Player tab of the F3 menu): immortality, free flight (the
   game's own flight; hold Left Shift to fly 4× faster) and heal all. In flight,
   hits, traps and shots do not touch you; liquids, temperature and your body's
@@ -119,8 +129,12 @@ during the session.
   language.
 - **In the demo**: the same plush, launch screen and F3 menu, limited to what
   the demo lets you meet: the Experiment only, the Room or layers **1 to 5**,
-  and in the F3 menu the 282 items, 6 enemies and props of layers 1 to 5.
-  Heal all works too.
+  and in the F3 menu the 282 items, 7 enemies (the Elder thornback included),
+  the liquids and props of layers 1 to 5. Heal all works too. Practice in your
+  own run is not available in the demo.
+- **Endorsement reminder**: after a session, at most once a day, a small
+  message suggests endorsing the mod on Nexus. The Nexus page opens only if you
+  click; "Don't show again" turns it off for good.
 
 ## Your real run stays safe
 
@@ -128,6 +142,8 @@ during the session.
 - Your save folder is copied when you enter and put back when you leave, even
   after Alt+F4 or a crash (it is then put back at the next launch). The copy is
   kept in `%USERPROFILE%\AppData\LocalLow\Orsoniks\CUSandbox\`.
+- Practice in your own run loads a **copy** of the save you pick. The original
+  is only read (checked before and after the copy) and never changed.
 - **The full game and the demo share the same save folder**, settings and
   progression: a run in one can overwrite or delete a run of the other. That is how the
   game works, not CU Sandbox. The sandbox copy is shared too, so either game
@@ -148,6 +164,7 @@ during the session.
 
 ## Spoiler warning
 
+The launch screen says "Almost all game content": here is what that means.
 The sandbox gives you all three characters (including the two you unlock by
 playing), layers 1 to 9 even if you have never reached them, every crafting
 recipe, and items and enemies from late in the game. If you have not explored
@@ -175,6 +192,8 @@ Update).
     full sandbox, turn Together off (see Common problems).
   - **Demo**: Together 5.4.1 (the version for the demo) is accepted, but it
     must be **turned off** to use the sandbox.
+  - **Practice in your own run** is solo only: turn Together off to use it
+    (the button is greyed while Together is on).
   - Together's on/off setting is **shared by the two games**: turning it off in
     one turns it off in the other.
   - A real co-op sandbox is planned.
@@ -186,7 +205,7 @@ Update).
     `winhttp.dll` is right next to `CasualtiesUnknown.exe` (not in a subfolder).
   - otherwise: check that the `CUSandbox` folder is directly in
     `BepInEx\plugins\` (not `BepInEx\plugins\CUSandbox\CUSandbox\`).
-    `BepInEx\LogOutput.log` must contain `Loading [CU Sandbox 1.1.1.0]`.
+    `BepInEx\LogOutput.log` must contain `Loading [CU Sandbox 1.2.0.0]`.
 - **No plush on the main menu**: look for the **Sandbox** text button above
   the version number (seasonal events hide the plush).
 - **"In the demo, first disable Casualties: Together"**: Together is on in the
@@ -208,6 +227,9 @@ Update).
   2. play the sandbox;
   3. to turn Together back on, click the **MP MOD** button at the bottom left
      of the main menu (the game restarts).
+- **"Practice in my run" is greyed**: Casualties Together is on. Turn it off
+  as above. In the demo or in game version 1.0.2, practice is not available
+  ("Practice needs the full game 1.1.0").
 - **"Not multiplayer yet"** or **"Only the host can launch"**: there are other
   players in the lobby, or you joined someone else's lobby. The sandbox only
   starts when you host the lobby alone.
@@ -215,6 +237,14 @@ Update).
   changed (often after a game update) and one of the protections could not be
   set up, so nothing is launched. The details are in `BepInEx\LogOutput.log`.
   Wait for a CU Sandbox update.
+- **F3 does nothing**: the F3 menu only opens in a solo sandbox session. When
+  something is in the way (pause, console, health panel, trade...), a message
+  on screen says why: close it and press F3 again. If there is no message:
+  - on a laptop, the F keys may need **Fn**: press **Fn + F3**;
+  - an overlay (Discord, NVIDIA, AMD) can take F3 for itself: change its
+    shortcut;
+  - or pick another key with `OpenKey` in `BepInEx\config\heuryus.cusandbox.cfg`
+    (see "Optional: settings").
 - **The game crashed during a sandbox**: launch it again with CU Sandbox still
   installed. Your save is put back at launch. If you have both the full game
   and the demo, launch either one with CU Sandbox installed: they share the
@@ -230,8 +260,11 @@ Update).
   in a lobby where you are alone.
 - **Spawning x5 right against a wall** (F3, Decor and Enemies) sometimes places
   4 out of 5, with a message: aim a little farther from the wall.
-- **The Elder thornback** (the layer 5 boss) is not in the F3 menu yet: it digs
-  a hole when it appears, which still needs testing in the Room.
+- **The Elder thornback** cannot be placed in the Room yet: it digs a big hole
+  when it appears, and the Room is too small ("Try it on a layer").
+- **Practice in your own run**: a save that contains items from a mod you have
+  since removed may not load completely (the game opens its console). Put that
+  mod back first.
 - The **Sandbox** text button (shown only when the plush is hidden) may sit a
   little away from the version number.
 
@@ -240,7 +273,7 @@ Update).
 - Co-op sandbox with Casualties Together
 - Medical lab: start with the injury of your choice
 - Full god mode
-- The Elder thornback in the F3 menu
+- The Elder thornback in the Room
 - Change layer from the F3 menu
 - A new launch screen with each layer's banner
 - Layer modifiers and events
@@ -255,6 +288,8 @@ editor while the game is closed.
 | Section | Key | Default | Meaning |
 |---|---|---|---|
 | `[Menu]` | `OpenKey` | `F3` | Key that opens the spawn menu (solo sandbox only) |
+| `[Reminder]` | `EndorsementReminder` | `true` | `false` = never show the endorsement reminder again ("Don't show again" does the same) |
+| `[Reminder]` | `EndorsementLastShown` | (empty) | Date the reminder was last shown (at most once a day); filled in by the mod |
 
 The `[Debug]` section (`VerboseLog`, `SimulerFiletManquant`, `SimulerDemo`) is
 a development tool: leave it as it is.

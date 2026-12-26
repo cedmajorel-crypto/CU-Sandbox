@@ -16,8 +16,10 @@ namespace CUSandbox
             // PreRunScript.RefreshSaves appelé par Start, donc après cet Awake).
             SauvegardeCopie.RemettreEnPlace(false, "retour au menu");
             SandboxSession.Close("retour au menu");
+            Entrainement.Nettoyer("retour au menu"); // 1.2.0 : copie d'entraînement restée (chargement annulé), dossier du mod seulement
             MenuEntry.ResetLaunching();
             SandboxScreen.Reset();
+            RappelEndorsement.Reset(); // 1.2.0
         }
     }
 

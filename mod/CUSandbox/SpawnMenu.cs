@@ -60,7 +60,14 @@ namespace CUSandbox
                 }
 
                 if (!Input.GetKeyDown(Plugin.OpenKey.Value)) return;
-                if (!SandboxSession.Active || !QuitHelper.Solo()) return; // vraie partie ou lobby : rien
+                if (!SandboxSession.Active) return; // vraie partie : rien
+                if (!QuitHelper.Solo())
+                {
+                    // 1.2 (finition F3) : lobby Together ou sol plat, une alerte au lieu de rien.
+                    Plugin.Note("menu d'apparition refusé (lobby ou sol plat).");
+                    if (cam != null) try { cam.DoAlert(Textes.T("menu_solo_only")); } catch { }
+                    return;
+                }
 
                 if (!keyChecked) CheckKey();
                 if (IsOpen)
@@ -79,7 +86,13 @@ namespace CUSandbox
                 if (reason != null)
                 {
                     Plugin.Note("menu d'apparition refusé (" + reason + ").");
-                    if (cam != null) cam.PlayUISound(PlayerCamera.UISoundType.Deny);
+                    if (cam != null)
+                    {
+                        cam.PlayUISound(PlayerCamera.UISoundType.Deny);
+                        // 1.2 (finition F3) : la raison à l'écran, comme menu_unavailable, au lieu du seul son.
+                        string cle = CleRaison(reason);
+                        if (cle != null) try { cam.DoAlert(Textes.T("menu_refused", Textes.T(cle))); } catch { }
+                    }
                     return;
                 }
                 if (Menu == null) Menu = BuildMenu(cam);
@@ -143,6 +156,26 @@ namespace CUSandbox
             return null;
         }
 
+        // 1.2 (finition F3) : clé du texte affiché pour une raison de WhyNot ; null = pas d'alerte
+        // (pas de session, lobby : traités avant ; pas de joueur : rien pour afficher).
+        private static string CleRaison(string why)
+        {
+            switch (why)
+            {
+                case "joueur mort": return "why_dead";
+                case "monde en génération": return "why_generating";
+                case "cinématique": return "why_cutscene";
+                case "pause": return "why_pause";
+                case "console ouverte": return "why_console";
+                case "mini-jeu": return "why_minigame";
+                case "vrai craft ouvert": return "why_craft";
+                case "vue des blessures": return "why_wounds";
+                case "commerce": return "why_trade";
+                case "personnalisation d'objet": return "why_customize";
+                default: return null;
+            }
+        }
+
         private void CheckKey()
         {
             keyChecked = true;
@@ -175,12 +208,14 @@ namespace CUSandbox
             CraftStyleMenu.Tab enemies = BuildEnemyTab();
             CraftStyleMenu.Tab decor = BuildDecorTab(); // 0.7.4 (après les ennemis : enemyDefs est vidé par BuildEnemyTab)
             CraftStyleMenu.Tab player = BuildPlayerTab(); // 0.8.2 : à la place de l'onglet PNJ caché
+            CraftStyleMenu.Tab liquids = BuildLiquidTab(); // 1.2.0 : après Joueur (PlayerTabIndex ne bouge pas)
             var tabs = new List<CraftStyleMenu.Tab>
             {
                 items,
                 decor,
                 enemies,
                 player,
+                liquids,
             };
             // 0.8.0 : onglet PNJ caché en v1 ; ShowNpcTab = true pour le remettre (dernier onglet, les autres icônes ne bougent pas).
             if (ShowNpcTab)
@@ -198,12 +233,15 @@ namespace CUSandbox
             // 0.8.2c : icône de l'onglet Joueur = la tête de l'Experiment du panneau de santé (choix de heuryus, 05/12).
             Sprite playerIcon = ExperimentHead(cam, out string headFrom) ?? SandboxContent.PrefabSprite("medkit");
             if (playerIcon != null) { player.Icon = playerIcon; used.Add(player.Name + " = " + (headFrom ?? "medkit (repli)")); }
+            Sprite canteen = SandboxContent.PrefabSprite("canteen"); // 1.2.0 : la gourde, dans les deux jeux
+            if (canteen != null) { liquids.Icon = canteen; used.Add(liquids.Name + " = canteen"); }
             Plugin.Diag("icônes des onglets : " + string.Join(" ; ", used) + ".");
             CraftStyleMenu menu = CraftStyleMenu.Build(cam, tabs,
                 (e, n) =>
                 {
                     if (e.Kind == 1 || e.Kind == 2) StartPlacement(cam, e, n);
                     else if (e.Kind == 3) TogglePower(cam, e);
+                    else if (e.Kind == 4) FillHeld(cam, e);
                     else Spawn(cam, e, n);
                 }, "CUSandbox.SpawnMenu");
             if (menu != null)
@@ -295,6 +333,62 @@ namespace CUSandbox
             e.Info = PowerInfo(e.Id);
             Menu?.Refresh();
             cam.PlayUISound(PlayerCamera.UISoundType.MiniClick);
+        }
+
+        // ------------------------------------------------------------------ 1.2.0 : onglet Liquides
+
+        // Un liquide par ligne (liste : SandboxContent.Liquids) ; la gourde teintée de sa couleur sert d'image.
+        // Clic : le récipient tenu est vidé, puis rempli à ras bord (décision de Ced, 22/12/2026), comme la commande
+        // « addliquid » (ConsoleScript.cs:942-968) mais SANS la console, donc sans CheckForCheats.
+        private static CraftStyleMenu.Tab BuildLiquidTab()
+        {
+            var tab = new CraftStyleMenu.Tab { Name = Textes.T("tab_liquids"), NoQuantity = true };
+            Sprite canteen = SandboxContent.PrefabSprite("canteen");
+            foreach (SandboxContent.LiquidDef l in SandboxContent.Liquids())
+            {
+                tab.Entries.Add(new CraftStyleMenu.Entry
+                {
+                    Id = l.Id,
+                    Name = l.Name,
+                    Search = CraftStyleMenu.Clean(l.Name),
+                    Sprite = canteen,
+                    Color = new Color(l.Color.r, l.Color.g, l.Color.b, 1f),
+                    Description = Textes.T("liquid_desc"),
+                    Info = Textes.T("liquid_hint"),
+                    Kind = 4,
+                });
+            }
+            return tab;
+        }
+
+        // Le récipient de la main active (Body.handSlot), sinon celui de l'autre main.
+        private static WaterContainerItem HeldContainer(Body body, out Item held)
+        {
+            held = null;
+            foreach (int slot in new[] { body.handSlot, body.handSlot == 0 ? 1 : 0 })
+            {
+                Item it = body.GetItem(slot);
+                WaterContainerItem w = it != null ? it.GetComponent<WaterContainerItem>() : null;
+                if (w != null && w.Capacity > 0f) { held = it; return w; }
+            }
+            return null;
+        }
+
+        private static void FillHeld(PlayerCamera cam, CraftStyleMenu.Entry e)
+        {
+            WaterContainerItem w = HeldContainer(cam.body, out Item held);
+            if (w == null)
+            {
+                cam.PlayUISound(PlayerCamera.UISoundType.Deny);
+                try { cam.DoAlert(Textes.T("liquid_no_container")); } catch { }
+                Plugin.Note("liquides : aucun récipient en main (" + e.Id + " non versé).");
+                return;
+            }
+            w.DrainAll();
+            float added = w.AddLiquid(e.Id, w.Capacity);
+            cam.PlayUISound(PlayerCamera.UISoundType.MiniClick);
+            try { cam.DoAlert(Textes.T("liquid_filled", held.fullName, e.Name, Mathf.RoundToInt(added))); } catch { }
+            Plugin.Note("liquides : " + held.id + " vidé puis rempli de " + e.Id + " (" + added + " mL sur " + w.Capacity + ").");
         }
 
         // ------------------------------------------------------------------ 0.7.3 : ennemis
@@ -509,6 +603,31 @@ namespace CUSandbox
                 Plugin.Diag("placement " + e.Id + " : joueur " + P(player) + ", cible " + P(target) + ".");
                 Refuse(cam, "place_in_rock");
                 return false;
+            }
+            // 1.2.0 : grand Thornback, un seul à la fois et loin des bords (GrandThornback.cs), vérifié AVANT la création.
+            if (e.Id == GrandThornback.Id)
+            {
+                count = 1;
+                if (GrandThornback.Vivants(tracked) > 0)
+                {
+                    Refuse(cam, "elder_one");
+                    return false;
+                }
+                RaycastHit2D sol = Physics2D.Raycast(target, Vector2.down, Mathf.Infinity, ground);
+                if (!sol)
+                {
+                    Refuse(cam, "place_no_ground");
+                    return false;
+                }
+                Vector2 centre = sol.point + Vector2.up * d.Offset;
+                string cle = GrandThornback.Refus(w, centre, player, SandboxSession.Room, out string detail);
+                if (cle != null)
+                {
+                    Plugin.Diag("placement " + e.Id + " refusé : " + detail + " ; joueur " + P(player) + ", centre prévu " + P(centre) + ".");
+                    Refuse(cam, cle);
+                    return false;
+                }
+                Plugin.Diag("placement " + e.Id + " : centre prévu " + P(centre) + ", loin des bords" + (SandboxSession.Room ? " et des murs de la Salle." : "."));
             }
             bool before = JeuComplet.TricheMarquee();
             int made = 0, skipped = 0;

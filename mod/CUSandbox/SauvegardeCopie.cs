@@ -73,7 +73,7 @@ namespace CUSandbox
 
         // Lu une fois, sur le fil Unity (Application est une API Unity) : le minuteur n'utilise que la valeur gardée.
         private static string dossierSave;
-        private static string DossierSave => dossierSave ?? (dossierSave = Path.GetFullPath(Application.persistentDataPath).TrimEnd('\\', '/'));
+        internal static string DossierSave => dossierSave ?? (dossierSave = Path.GetFullPath(Application.persistentDataPath).TrimEnd('\\', '/'));
         internal static string Base => Path.Combine(Path.GetDirectoryName(DossierSave), "CUSandbox");
         private static string AncienneBase => Path.Combine(Paths.ConfigPath, "CUSandbox");
 
@@ -1067,7 +1067,7 @@ namespace CUSandbox
             }
         }
 
-        private static string Empreinte(string chemin)
+        internal static string Empreinte(string chemin)
         {
             using (var sha = SHA256.Create())
             using (var s = File.OpenRead(chemin))

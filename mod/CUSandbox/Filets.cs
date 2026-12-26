@@ -27,6 +27,7 @@ namespace CUSandbox
             "CommandBlockPatch",       // commandes de la console (sauvegarde, progression, marquage triche)
             "LayerNineBarrierPatch",   // barrière de la couche 9
             "EndingNetPatch",          // fins du jeu
+            "PracticeLoadFilterPatch", // 1.2.0 : chargement d'une partie en session (copie d'entraînement seulement)
         };
 
         // 1.1.0c : classes de patch sans cible dans la démo (rapports/2026-12-10_etude_demo.md §1), jamais posées là.
@@ -158,13 +159,13 @@ namespace CUSandbox
     // 1.1.0c : l'avis orange est centré en haut de l'écran.
     internal class DemoNotice : MonoBehaviour
     {
-        internal string Cle = "demo_not_supported";
+        internal string Cle; // toujours donnée par Plugin.AvisMenu (1.2 : plus de valeur par défaut « démo »)
         internal bool Important;
         internal int Rang;
         internal string Arg; // {0} du texte (chemin de la copie refusée), ou null
         private PreRunScript vu;
         private GameObject cree;
-        private string Nom => Cle == "demo_not_supported" ? "démo" : "avis " + Cle;
+        private string Nom => "avis " + Cle;
 
         // Nouveau {0} : le texte affiché est refait (au menu actuel s'il est ouvert, sinon au prochain).
         internal void Changer(string arg)

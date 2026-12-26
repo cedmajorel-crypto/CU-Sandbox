@@ -24,6 +24,12 @@ namespace CUSandbox
         internal static bool Room { get; private set; }
         // 0.6.2 : cases d'apparition naturelle. Tout coché hors vraie couche en solo (Salle, sol plat).
         internal static SandboxContent.Spawns Spawns { get; private set; } = SandboxContent.Spawns.All;
+        // 1.2.0 : entraînement dans la vraie partie. Le monde vient d'une COPIE d'un emplacement (Entrainement.cs) :
+        // personnage et couche de l'emplacement, ni Salle, ni sol plat, cases toutes cochées. Seul cas où le filet
+        // du chargement (PracticeLoadFilterPatch) laisse charger un fichier, et seulement dans entrainement\.
+        internal static bool Practice { get; private set; }
+        // 1.2.0 : une session a tourné puis s'est fermée à ce lancement (rappel d'endorsement, RappelEndorsement.cs).
+        internal static bool SessionFinie { get; set; }
 
         // Les filets (sauvegarde, succès, progression, commandes, apparition) ne s'appliquent que si vrai.
         // Pending compte aussi : PlayerCamera.Awake (lastchar) peut passer avant WorldGeneration.Awake.
@@ -36,22 +42,29 @@ namespace CUSandbox
         private static bool snapshotTaken;
         private static bool achievementsWereDisabled;
 
-        internal static void Request(int character, int layer, bool flat, bool room, SandboxContent.Spawns spawns)
+        // practice (1.2.0) : entraînement, layer = numéro de couche de l'emplacement (journal seulement : la couche vient
+        // de la copie chargée, Layer reste -1).
+        internal static void Request(int character, int layer, bool flat, bool room, SandboxContent.Spawns spawns, bool practice = false)
         {
+            Practice = practice;
             Character = character;
-            Layer = layer;
-            Flat = flat;
-            Room = room && !flat;
-            Spawns = (flat || Room) ? SandboxContent.Spawns.All : spawns;
+            Layer = practice ? -1 : layer;
+            Flat = flat && !practice;
+            Room = room && !flat && !practice;
+            Spawns = (Flat || Room || practice) ? SandboxContent.Spawns.All : spawns;
             Pending = true;
             if (!snapshotTaken)
             {
                 achievementsWereDisabled = JeuComplet.TricheMarquee();
                 snapshotTaken = true;
             }
-            Plugin.Note("session sandbox demandée : personnage " + (character < 0 ? "lobby" : character.ToString()) +
-                        (Room ? ", Salle (bac à sable du tutoriel)."
-                              : ", couche " + (layer + 1) + (flat ? ", sol plat (lobby)." : ", monde normal.")));
+            if (practice)
+                Plugin.Note("session sandbox demandée : entraînement dans la vraie partie (copie d'un emplacement), personnage " +
+                            character + ", couche " + layer + " (de l'emplacement).");
+            else
+                Plugin.Note("session sandbox demandée : personnage " + (character < 0 ? "lobby" : character.ToString()) +
+                            (Room ? ", Salle (bac à sable du tutoriel)."
+                                  : ", couche " + (layer + 1) + (flat ? ", sol plat (lobby)." : ", monde normal.")));
             Plugin.Diag("cases : " + Spawns.Describe() + ((flat || Room) ? " (forcées : vraies couches en solo seulement)." : "."));
             // 0.8.2e : copie de la sauvegarde, remise en place au retour au menu. 1.1.0b : prise AVANT, dans
             // MenuEntry.Launch ; sans copie, Request n'est pas appelé (pas de session).
@@ -71,6 +84,7 @@ namespace CUSandbox
         {
             if (!Pending) return;
             Pending = false;
+            Practice = false;
             Layer = -1;
             Room = false;
             Spawns = SandboxContent.Spawns.All;
@@ -84,9 +98,11 @@ namespace CUSandbox
         internal static void Close(string why)
         {
             if (Pending || Active) Plugin.Note("session sandbox fermée (" + why + ").");
+            if (Active) SessionFinie = true;
             Pouvoirs.ToutCouper("fin de session"); // 0.8.2
             Pending = false;
             Active = false;
+            Practice = false;
             Layer = -1;
             Room = false;
             Spawns = SandboxContent.Spawns.All;

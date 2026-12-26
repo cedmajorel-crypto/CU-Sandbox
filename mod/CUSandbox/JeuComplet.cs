@@ -58,7 +58,12 @@ namespace CUSandbox
 
         // ---- Icône : tête de l'Experiment (WoundView.headCharSprites[0]) ----
 
-        internal static Sprite TeteExperiment(WoundView wv) => Edition.Demo || wv == null ? null : LireTete(wv);
+        // 1.2 (finition) : la démo n'a pas headCharSprites ; elle n'a que l'Experiment, dont la tête est l'image
+        // de départ de limbImages[0] (même champ dans les deux jeux), au lieu du repli « trousse de soin ».
+        internal static Sprite TeteExperiment(WoundView wv) => wv == null ? null : Edition.Demo ? TeteDemo(wv) : LireTete(wv);
+
+        private static Sprite TeteDemo(WoundView wv) =>
+            wv.limbImages != null && wv.limbImages.Length > 0 && wv.limbImages[0] != null ? wv.limbImages[0].sprite : null;
 
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static Sprite LireTete(WoundView wv) =>

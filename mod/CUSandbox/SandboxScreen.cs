@@ -22,6 +22,7 @@ namespace CUSandbox
         private static int chosenLight = SandboxContent.DefaultLight; // Claire par défaut
         private static SandboxContent.Spawns chosenSpawns = SandboxContent.Spawns.All; // 0.6.2 : tout coché par défaut
         private static SandboxScreen current;
+        private static int vueFrame = -1; // 1.2.0 : image du dernier changement de vue
 
         // Vrai tant que le décor du menu doit ignorer la souris (lu par le Postfix sur AdaptiveButton.overlayActive).
         // Le clic qui ferme l'écran est encore « enfoncé » dans la même image : sans waitRelease, la zone du décor
@@ -59,6 +60,12 @@ namespace CUSandbox
         private GameObject lobbyNote;
         private GameObject lobbyPlaceNote;
         private GameObject spawnNote;
+        // 1.2.0 : deux vues dans le même écran, la vue normale et la liste des emplacements (entraînement).
+        private Transform contenu;       // parent des textes créés par Label
+        private GameObject vueNormale;
+        private GameObject vueEntrainement;
+        private TextButton practiceButton;
+        private GameObject practiceTogetherNote;
         private int openFrame;
         private float nextRoleCheck;
         private bool lobby;
@@ -122,6 +129,9 @@ namespace CUSandbox
             var img = bg.AddComponent<Image>();
             img.color = new Color(0f, 0f, 0f, 0.85f);
             img.raycastTarget = true;
+
+            vueNormale = Vue("Normale");
+            contenu = vueNormale.transform;
 
             // Mise en page en proportion de l'écran ; rien sous 25 % (bande du bouton MP de Together).
             Row(0.80f, Label(Textes.T("screen_title"), 1.5f, version.color));
@@ -200,9 +210,23 @@ namespace CUSandbox
             TextButton back = Option(Textes.T("screen_back"), () => Close("Retour"));
             launch.NormalColor = version.color;
             back.NormalColor = version.color;
-            Row(0.33f, launch.Text, back.Text);
-
-            Row(0.28f, Label(Textes.T("screen_spoilers"), 0.75f, TextButton.DimColor));
+            // 1.2.0 : « S'entraîner dans ma partie », jeu 1.1.0 complet seulement (absent dans la démo et en 1.0.2).
+            if (EntrainementJeu.Disponible)
+            {
+                practiceButton = Option(Textes.T("screen_practice"), ShowPractice);
+                practiceButton.NormalColor = version.color;
+                Row(0.33f, launch.Text, practiceButton.Text, back.Text);
+                // Bouton grisé tant que Together est actif (il refuse le solo, et l'entraînement est refusé en lobby).
+                TextMeshProUGUI tNote = Label(Textes.T("practice_together"), 0.75f, TextButton.DimColor);
+                Row(0.295f, tNote);
+                practiceTogetherNote = tNote.gameObject;
+                Row(0.26f, Label(Textes.T("screen_spoilers"), 0.75f, TextButton.DimColor));
+            }
+            else
+            {
+                Row(0.33f, launch.Text, back.Text);
+                Row(0.28f, Label(Textes.T("screen_spoilers"), 0.75f, TextButton.DimColor));
+            }
 
             // 0.8.1 : la police de l'écran a-t-elle tous nos caractères (chinois compris) ?
             Textes.EssayerPolice(version.font, "écran de lancement");
@@ -256,7 +280,8 @@ namespace CUSandbox
         {
             try
             {
-                return !open || launching || MenuBlockers.ConsoleOpen() || MenuBlockers.MpMenuOpen() || MenuBlockers.SkinPopupOpen();
+                // 1.2.0 : l'image où l'on change de vue, le clic ne passe pas aux boutons de l'autre vue.
+                return !open || launching || Time.frameCount <= vueFrame || MenuBlockers.ConsoleOpen() || MenuBlockers.MpMenuOpen() || MenuBlockers.SkinPopupOpen();
             }
             catch
             {
@@ -352,6 +377,15 @@ namespace CUSandbox
                 b.Selected = !spawnsOff && on;
                 b.Refresh();
             }
+            bool practiceOff = PracticeOff;
+            if (practiceButton != null)
+            {
+                // Grisé avec Together actif : il refuse le solo, et l'entraînement est refusé en lobby (revérifié au clic).
+                practiceButton.Disabled = practiceOff;
+                practiceButton.Refresh();
+            }
+            if (practiceTogetherNote != null) practiceTogetherNote.SetActive(practiceOff);
+            if (practiceOff && vueEntrainement != null && vueEntrainement.activeSelf) HidePractice();
             if (lobbyNote != null) lobbyNote.SetActive(lobby);
             if (lobbyPlaceNote != null) lobbyPlaceNote.SetActive(lobby);
             if (spawnNote != null) spawnNote.SetActive(spawnsOff);
@@ -384,6 +418,112 @@ namespace CUSandbox
             }
         }
 
+        // ---- Entraînement dans la vraie partie (1.2.0) ----
+
+        // Entraînement impossible : lobby, ou Together actif (lecture de TogetherInfo, comme MenuEntry.CanLaunch).
+        private bool PracticeOff
+        {
+            get
+            {
+                if (lobby) return true;
+                try { return TogetherInfo.Active(); }
+                catch { return true; } // dans le doute, grisé
+            }
+        }
+
+        // Liste des emplacements (lecture seule), refaite à chaque ouverture : la vue normale est cachée, pas détruite.
+        // Sous la liste : la lumière et les cases d'apparition, grisées (celles de la partie s'appliquent, cases cochées).
+        private void ShowPractice()
+        {
+            if (PracticeOff || Blocked()) return;
+            if (vueEntrainement != null) Destroy(vueEntrainement);
+            vueEntrainement = Vue("Entrainement");
+            contenu = vueEntrainement.transform;
+            try
+            {
+                Row(0.80f, Label(Textes.T("practice_title"), 1.5f, version.color));
+                Row(0.75f, Label(Textes.T("practice_note"), 0.75f, TextButton.DimColor));
+                List<EntrainementJeu.Emplacement> slots = EntrainementJeu.Emplacements();
+                if (slots.Count == 0) Row(0.70f, Label(Textes.T("practice_none"), 1f, TextButton.DimColor));
+                for (int i = 0; i < slots.Count; i++) // 6 au plus : de 0,70 à 0,50
+                {
+                    string chemin = slots[i].Chemin;
+                    TextButton b = Option(EntrainementJeu.Texte(slots[i]), () => OnPractice(chemin));
+                    Row(0.70f - i * 0.04f, b.Text);
+                }
+
+                // Affichage seul, grisé : rien n'est cliquable, rien n'est retenu.
+                var lights = new List<TextMeshProUGUI> { Label(Textes.T("screen_light"), 1f, TextButton.DisabledColor) };
+                foreach (SandboxContent.Light l in SandboxContent.Lights()) lights.Add(Grise(l.Name));
+                Row(0.445f, lights.ToArray());
+                var spawnRow1 = new List<TextMeshProUGUI> { Label(Textes.T("screen_spawns"), 1f, TextButton.DisabledColor) };
+                var spawnRow2 = new List<TextMeshProUGUI>();
+                for (int i = 0; i < spawnLabels.Length; i++) (i < 3 ? spawnRow1 : spawnRow2).Add(Grise(SpawnText(i, true)));
+                Row(0.405f, spawnRow1.ToArray());
+                Row(0.37f, spawnRow2.ToArray());
+                Row(0.335f, Label(Textes.T("practice_settings_note"), 0.75f, TextButton.DimColor));
+
+                TextButton back = Option(Textes.T("screen_back"), HidePractice);
+                back.NormalColor = version.color;
+                Row(0.29f, back.Text);
+            }
+            finally { contenu = vueNormale.transform; }
+            vueFrame = Time.frameCount; // le clic qui a ouvert la liste ne compte pas pour elle
+            vueNormale.SetActive(false);
+            Plugin.Diag("écran Sandbox : liste des emplacements ouverte (entraînement).");
+        }
+
+        private void HidePractice()
+        {
+            if (vueEntrainement != null) Destroy(vueEntrainement);
+            vueEntrainement = null;
+            vueFrame = Time.frameCount; // le clic de « Retour » ne compte pas pour la vue normale
+            vueNormale.SetActive(true);
+            ApplyState();
+        }
+
+        private void OnPractice(string original)
+        {
+            if (Blocked()) return;
+            try
+            {
+                if (!MenuEntry.CanLaunch(menu, out string role))
+                {
+                    Close("refus au lancement");
+                    return;
+                }
+                launching = true;
+                launchAt = Time.realtimeSinceStartup;
+                Close("Entraînement");
+                if (!MenuEntry.LaunchPractice(menu, role, original)) launching = false;
+            }
+            catch (Exception e)
+            {
+                launching = false;
+                Plugin.Log.LogError("[CU Sandbox] écran Sandbox : erreur au lancement de l'entraînement : " + e);
+                ForceClose();
+            }
+        }
+
+        // Option grisée de la liste d'entraînement (même aspect qu'une option désactivée, sans clic).
+        private TextMeshProUGUI Grise(string s)
+        {
+            TextButton b = Option(s, null);
+            b.Disabled = true;
+            b.Refresh();
+            return b.Text;
+        }
+
+        // Conteneur plein écran d'une vue.
+        private GameObject Vue(string nom)
+        {
+            var go = new GameObject(nom, typeof(RectTransform));
+            var r = (RectTransform)go.transform;
+            r.SetParent(transform, false);
+            Stretch(r);
+            return go;
+        }
+
         private void Close(string why)
         {
             try
@@ -414,7 +554,7 @@ namespace CUSandbox
         {
             var go = new GameObject("Texte", typeof(RectTransform));
             var rect = (RectTransform)go.transform;
-            rect.SetParent(transform, false);
+            rect.SetParent(contenu != null ? contenu : transform, false);
             var t = go.AddComponent<TextMeshProUGUI>();
             t.font = version.font;
             t.fontSharedMaterial = version.fontSharedMaterial;
@@ -478,6 +618,7 @@ namespace CUSandbox
                 all.AddRange(lightButtons);
                 all.AddRange(spawnButtons);
                 all.Add(launch);
+                if (practiceButton != null) all.Add(practiceButton);
                 all.Add(back);
                 foreach (TextButton b in all)
                 {
@@ -506,7 +647,7 @@ namespace CUSandbox
         {
             try
             {
-                if (SandboxScreen.Holding) __result = true;
+                if (SandboxScreen.Holding || RappelEndorsement.Holding) __result = true; // 1.2.0 : rappel d'endorsement aussi
             }
             catch
             {

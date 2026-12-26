@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.2 — Practice in your own run
+- New: practice in your own run. Pick one of your saves and play a copy of it in the sandbox, right where you left off. Your real save is only read, never changed. (Full game 1.1.0 only.)
+- New: Liquids tab in the spawn menu. Fill the container in your hand with any liquid. Requested by TimeSignMaid.
+- New: Elder Thornback in the spawn menu, one at a time, on the layers (not enough room in the tutorial room yet).
+- A small endorsement reminder after a session, at most once a day, with a "Don't show again" button.
+- F3 now tells you why it can't open (menu, console, trade, cutscene...), instead of just a sound.
+- Still works with the free demo.
+
 ## 1.1.1 — Compatible with game version 1.1.0
 - Tested on game version 1.1.0: save slots, layers 1–9, decor, enemies, progress protection, and Casualties Together lobbies.
 - Safer save protection with the new save slots: any unexpected new save file is treated as a doubt, set aside (never deleted) and reported.

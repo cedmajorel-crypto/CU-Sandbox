@@ -11,6 +11,7 @@ Je l'ai créé en travaillant sur mon autre mod, CU Emotes. Je devais tester mes
 ## Prérequis
 
 - Casualties: Unknown 1.0.2 ou 1.1.0 (jeu complet) ou la démo gratuite, sous Windows.
+  S'entraîner dans sa partie demande le jeu complet 1.1.0.
 - BepInEx 5.4.23.5 (Windows x64) :  
   https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.5/BepInEx_win_x64_5.4.23.5.zip
 - Aucun autre mod n'est nécessaire.
@@ -112,6 +113,16 @@ sauvegarde y est gardée pendant la session.
   fabrication du jeu. Clique pour les poser, jusqu'à 60 m. Vise le vide et les
   ennemis tombent sur le sol en dessous. Si un endroit ne convient pas, un
   message dit pourquoi (« Trop loin », « aucun sol en dessous »…).
+- **Le grand Thornback** (le boss de la couche 5) est dans l'onglet Ennemis :
+  un seul à la fois, dans les couches, loin des bords du monde et des
+  structures.
+- **Onglet Liquides** du menu F3 : tiens un récipient (gourde, bouteille,
+  baril…), clique sur un liquide, et le récipient est vidé puis rempli à ras
+  bord de ce liquide.
+- **S'entraîner dans ma partie** (jeu complet 1.1.0) : sur l'écran de
+  lancement, choisis une de tes sauvegardes et joue une copie dans le bac à
+  sable, avec son personnage, sa couche et son inventaire, là où tu t'étais
+  arrêté. Ta vraie sauvegarde est seulement lue, jamais modifiée.
 - **Pouvoirs du joueur** (onglet Joueur du menu F3) : immortalité, vol libre (le
   vol du jeu lui-même ; maintiens Maj gauche pour voler 4 fois plus vite) et
   soigner tout. En vol, les coups, les pièges et les tirs ne te touchent pas ;
@@ -123,8 +134,13 @@ sauvegarde y est gardée pendant la session.
 - **Langues** : anglais, français et chinois simplifié, selon la langue du jeu.
 - **Dans la démo** : la même peluche, le même écran de lancement et le même
   menu F3, limités à ce que la démo te fait rencontrer : l'Expérience seule, la
-  Salle ou les couches **1 à 5**, et dans le menu F3 les 282 objets, 6 ennemis
-  et éléments de décor des couches 1 à 5. « Soigner tout » marche aussi.
+  Salle ou les couches **1 à 5**, et dans le menu F3 les 282 objets, 7 ennemis
+  (grand Thornback compris), les liquides et les éléments de décor des couches
+  1 à 5. « Soigner tout » marche aussi. S'entraîner dans sa partie n'existe pas
+  dans la démo.
+- **Rappel d'endorsement** : après une session, une fois par jour au plus, un
+  petit message propose d'endorser le mod sur Nexus. La page Nexus ne s'ouvre
+  que si tu cliques ; « Ne plus afficher » le coupe pour de bon.
 
 ## Ta vraie partie reste protégée
 
@@ -133,6 +149,9 @@ sauvegarde y est gardée pendant la session.
   tu sors, même après Alt+F4 ou un plantage (il est alors remis en place au
   lancement suivant). La copie est gardée dans
   `%USERPROFILE%\AppData\LocalLow\Orsoniks\CUSandbox\`.
+- S'entraîner dans sa partie charge une **copie** de la sauvegarde choisie.
+  L'original est seulement lu (vérifié avant et après la copie) et jamais
+  modifié.
 - **Le jeu complet et la démo partagent le même dossier de sauvegarde**, les
   mêmes réglages et la même progression : une partie dans l'un peut écraser ou
   effacer une partie de l'autre. C'est le fonctionnement du jeu, pas de CU Sandbox. La copie du bac
@@ -157,7 +176,8 @@ sauvegarde y est gardée pendant la session.
 
 ## Attention aux spoilers
 
-Le bac à sable te donne les trois personnages (y compris les deux qu'on
+L'écran de lancement dit « Presque tout le contenu du jeu » : voici ce que cela
+veut dire. Le bac à sable te donne les trois personnages (y compris les deux qu'on
 débloque en jouant), les couches 1 à 9 même si tu ne les as jamais atteintes,
 toutes les recettes, et des objets et ennemis de la fin du jeu. Si tu n'as pas
 encore exploré le jeu, cela peut gâcher quelques découvertes. Les plus grosses
@@ -186,6 +206,8 @@ Update).
     désactive Together (voir Problèmes fréquents).
   - **Démo** : Together 5.4.1 (la version pour la démo) est accepté, mais il
     doit être **désactivé** pour utiliser le bac à sable.
+  - **S'entraîner dans ma partie** est en solo seulement : désactive Together
+    pour l'utiliser (le bouton est grisé tant que Together est actif).
   - Le réglage qui active ou désactive Together est **commun aux deux jeux** :
     le désactiver dans l'un le désactive dans l'autre.
   - Un vrai bac à sable en coop est prévu.
@@ -198,7 +220,7 @@ Update).
     sous-dossier).
   - sinon : vérifie que le dossier `CUSandbox` est directement dans
     `BepInEx\plugins\` (pas `BepInEx\plugins\CUSandbox\CUSandbox\`).
-    `BepInEx\LogOutput.log` doit contenir `Loading [CU Sandbox 1.1.1.0]`.
+    `BepInEx\LogOutput.log` doit contenir `Loading [CU Sandbox 1.2.0.0]`.
 - **Pas de peluche au menu principal** : cherche le bouton texte **Sandbox**
   au-dessus du numéro de version (les événements saisonniers cachent la
   peluche).
@@ -222,6 +244,9 @@ Update).
   2. joue dans le bac à sable ;
   3. pour réactiver Together, clique sur le bouton **MP MOD** en bas à gauche
      du menu principal (le jeu redémarre).
+- **« S'entraîner dans ma partie » est grisé** : Casualties Together est actif.
+  Désactive-le comme ci-dessus. Dans la démo ou dans la version 1.0.2 du jeu,
+  l'entraînement n'existe pas (« L'entraînement demande le jeu complet 1.1.0 »).
 - **« Pas encore à plusieurs »** ou **« Seul l'hôte peut lancer »** : il y a
   d'autres joueurs dans le lobby, ou tu as rejoint le lobby de quelqu'un
   d'autre. Le bac à sable ne se lance que si tu héberges le lobby seul.
@@ -229,6 +254,16 @@ Update).
   le jeu a changé (souvent après une mise à jour) et une des protections n'a
   pas pu être mise en place, donc rien n'est lancé. Les détails sont dans
   `BepInEx\LogOutput.log`. Attends une mise à jour de CU Sandbox.
+- **F3 ne fait rien** : le menu F3 ne s'ouvre qu'en session de bac à sable
+  solo. Quand quelque chose gêne (pause, console, panneau de santé,
+  commerce...), un message à l'écran dit pourquoi : ferme-le et appuie de
+  nouveau sur F3. S'il n'y a aucun message :
+  - sur un portable, les touches F demandent parfois **Fn** : appuie sur
+    **Fn + F3** ;
+  - un overlay (Discord, NVIDIA, AMD) peut garder F3 pour lui : change son
+    raccourci ;
+  - ou choisis une autre touche avec `OpenKey` dans
+    `BepInEx\config\heuryus.cusandbox.cfg` (voir « Optionnel : réglages »).
 - **Le jeu a planté pendant un bac à sable** : relance-le avec CU Sandbox
   toujours installé. Ta sauvegarde est remise en place au lancement. Si tu as
   le jeu complet et la démo, relance l'un ou l'autre avec CU Sandbox installé :
@@ -244,8 +279,12 @@ Update).
   plat dans un lobby où tu es seul.
 - **Faire apparaître x5 juste contre une paroi** (F3, Décor et Ennemis) en pose
   parfois 4 sur 5, avec un message : vise un peu plus loin de la paroi.
-- **Le grand Thornback** (le boss de la couche 5) n'est pas encore dans le menu
-  F3 : il creuse un trou à son apparition, ce qui reste à tester dans la Salle.
+- **Le grand Thornback** ne peut pas encore être posé dans la Salle : il creuse
+  un grand trou à son apparition, et la Salle est trop petite (« Essayez-le dans
+  une couche »).
+- **S'entraîner dans sa partie** : une sauvegarde qui contient des objets d'un
+  mod retiré depuis peut ne pas se charger entièrement (le jeu ouvre sa
+  console). Remets d'abord ce mod.
 - Le bouton texte **Sandbox** (affiché seulement quand la peluche est cachée)
   peut se trouver un peu à l'écart du numéro de version.
 
@@ -254,7 +293,7 @@ Update).
 - Bac à sable en coop avec Casualties Together
 - Labo médical : commencer avec la blessure de ton choix
 - Vrai mode dieu
-- Le grand Thornback dans le menu F3
+- Le grand Thornback dans la Salle
 - Changer de couche depuis le menu F3
 - Un nouvel écran de lancement avec la bannière de chaque couche
 - Modificateurs de couche et événements
@@ -269,6 +308,8 @@ un éditeur de texte, jeu fermé.
 | Section | Clé | Par défaut | Rôle |
 |---|---|---|---|
 | `[Menu]` | `OpenKey` | `F3` | Touche qui ouvre le menu d'apparition (bac à sable solo seulement) |
+| `[Reminder]` | `EndorsementReminder` | `true` | `false` = ne plus jamais afficher le rappel d'endorsement (comme « Ne plus afficher ») |
+| `[Reminder]` | `EndorsementLastShown` | (vide) | Date du dernier rappel (une fois par jour au plus) ; remplie par le mod |
 
 La section `[Debug]` (`VerboseLog`, `SimulerFiletManquant`, `SimulerDemo`) est
 un outil de développement : laisse-la telle quelle.
